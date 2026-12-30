@@ -182,99 +182,136 @@ export function Events() {
         })}
       </div>
 
-      {/* Compact 3D Curved Moments Drum (always visible, enlarged heading, no action button) */}
-      <div className="mt-14 scroll-mt-28 pt-2">
-        <div className="glass-panel rounded-[2rem] p-6 pt-8 sm:p-8 sm:pt-10">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#EC4899]">
-                IEEE IGDTUW ARCHIVE // 3D CURVED DRUM
-              </span>
-              <h3 className="mt-1 text-2xl font-bold text-[#F8FAFC] sm:text-4xl">
-                Past WI Empower Moments
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => stepDrum(-1)}
-                aria-label="Previous moment"
-                className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#EC4899]/50"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-[60px] text-center font-mono text-xs text-[#CBD5E1]">
-                {String(drumIndex + 1).padStart(2, '0')} /{' '}
-                {String(totalMoments).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                onClick={() => stepDrum(1)}
-                aria-label="Next moment"
-                className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#22D3EE]/50"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+      {/* Open Floating Past WI Empower Moments — Large Bright 3-Card Stage */}
+      <div className="mt-20 scroll-mt-28 overflow-visible">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#EC4899]">
+              IEEE IGDTUW ARCHIVE // PAST MOMENTS
+            </span>
+            <h3 className="mt-1.5 text-2xl font-bold text-[#F8FAFC] sm:text-4xl">
+              Past WI Empower Moments
+            </h3>
           </div>
 
-          <div className="perspective-1200 relative flex h-[270px] items-center justify-center overflow-hidden sm:h-[290px]">
-            {DRUM_MOMENTS.map((moment, idx) => {
-              let delta = idx - drumIndex
-              if (delta > totalMoments / 2) delta -= totalMoments
-              if (delta < -totalMoments / 2) delta += totalMoments
-              const abs = Math.abs(delta)
-              if (abs > 2) return null
-
-              const translateX = delta * 235
-              const rotateY = -delta * 26
-              const translateZ = -abs * 110
-              const opacity = abs === 0 ? 1 : abs === 1 ? 0.62 : 0.25
-              const scale = abs === 0 ? 1 : abs === 1 ? 0.86 : 0.72
-
-              return (
-                <motion.button
-                  key={moment.id}
-                  type="button"
-                  onClick={() => setDrumIndex(idx)}
-                  animate={
-                    prefersReduced
-                      ? { opacity: abs === 0 ? 1 : 0, x: 0, scale: 1 }
-                      : { x: translateX, rotateY, z: translateZ, opacity, scale }
-                  }
-                  transition={{ type: 'spring', stiffness: 220, damping: 24 }}
-                  className="glass-panel-strong absolute h-[240px] w-[300px] overflow-hidden rounded-2xl text-left shadow-2xl sm:w-[340px]"
-                  style={{ zIndex: 10 - abs }}
-                >
-                  <div
-                    className="absolute inset-0"
-                    style={{ background: moment.fallbackGradient }}
-                  />
-                  <img
-                    src={moment.image}
-                    alt={moment.title}
-                    className="absolute inset-0 h-full w-full object-cover opacity-80"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/40 to-transparent" />
-                  <div className="relative flex h-full flex-col justify-between p-4">
-                    <span className="w-fit rounded-full border border-white/15 bg-[#090A0F]/70 px-2.5 py-0.5 font-mono text-[9px] tracking-[0.2em] text-[#22D3EE] backdrop-blur-md">
-                      {moment.year}
-                    </span>
-                    <div>
-                      <h4 className="text-base font-bold text-[#F8FAFC]">{moment.title}</h4>
-                      <p className="mt-1 text-xs text-[#CBD5E1]/85">{moment.caption}</p>
-                    </div>
-                  </div>
-                </motion.button>
-              )
-            })}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => stepDrum(-1)}
+              aria-label="Previous moment"
+              className="glass-panel inline-flex h-10 w-10 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#EC4899]/60 hover:bg-white/[0.08]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[68px] text-center font-mono text-xs text-[#CBD5E1]">
+              {String(drumIndex + 1).padStart(2, '0')} /{' '}
+              {String(totalMoments).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepDrum(1)}
+              aria-label="Next moment"
+              className="glass-panel inline-flex h-10 w-10 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#22D3EE]/60 hover:bg-white/[0.08]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
+
+        <motion.div
+          drag={prefersReduced ? false : 'x'}
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.14}
+          onDragEnd={(_, info) => {
+            if (info.offset.x < -50) stepDrum(1)
+            else if (info.offset.x > 50) stepDrum(-1)
+          }}
+          className="perspective-1200 relative flex min-h-[360px] cursor-grab items-center justify-center overflow-x-clip py-6 active:cursor-grabbing sm:min-h-[410px] lg:min-h-[450px]"
+        >
+          {DRUM_MOMENTS.map((moment, idx) => {
+            let delta = idx - drumIndex
+            if (delta > totalMoments / 2) delta -= totalMoments
+            if (delta < -totalMoments / 2) delta += totalMoments
+            const abs = Math.abs(delta)
+            if (abs > 1) return null
+
+            const isCenter = delta === 0
+            const translateX = delta * 390
+            const rotateY = -delta * 18
+            const scale = isCenter ? 1 : 0.9
+            const opacity = isCenter ? 1 : 0.75
+
+            return (
+              <motion.div
+                key={moment.id}
+                role="button"
+                tabIndex={0}
+                onClick={isCenter ? undefined : () => setDrumIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setDrumIndex(idx)
+                  }
+                }}
+                animate={
+                  prefersReduced
+                    ? { opacity: isCenter ? 1 : 0, x: 0, scale: 1 }
+                    : { x: translateX, rotateY, scale, opacity }
+                }
+                transition={{ type: 'spring', stiffness: 220, damping: 26 }}
+                className={`absolute w-[340px] overflow-hidden rounded-2xl text-left sm:w-[460px] lg:w-[540px] ${
+                  isCenter
+                    ? 'z-20 p-[1.5px]'
+                    : 'z-10 hidden cursor-pointer border border-white/15 md:block'
+                }`}
+                style={
+                  isCenter
+                    ? {
+                        background:
+                          'linear-gradient(125deg, #22D3EE 0%, #A78BFA 50%, #EC4899 100%)',
+                        boxShadow:
+                          '0 24px 64px rgba(0,0,0,0.6), 0 0 38px rgba(34,211,238,0.2), 0 0 38px rgba(236,72,153,0.18)',
+                      }
+                    : {
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.55)',
+                      }
+                }
+              >
+                <div className="flex flex-col overflow-hidden rounded-[14.5px] bg-[#0B0D14]">
+                  {/* Bright Uncrushed Photo Frame */}
+                  <div
+                    className="relative aspect-[16/10] w-full overflow-hidden"
+                    style={{ background: moment.fallbackGradient }}
+                  >
+                    <img
+                      src={moment.image}
+                      alt={moment.title}
+                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                      loading="lazy"
+                      draggable={false}
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                    />
+                    <span className="absolute left-3.5 top-3.5 rounded-full border border-white/25 bg-[#090A0F]/80 px-3 py-1 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#22D3EE] backdrop-blur-md">
+                      {moment.year}
+                    </span>
+                  </div>
+
+                  {/* Clean Compact Bottom Caption Bar */}
+                  <div className="border-t border-white/10 bg-[#0B0D14]/90 px-5 py-3.5 backdrop-blur-sm">
+                    <h4 className="text-base font-bold text-[#F8FAFC] sm:text-lg">
+                      {moment.title}
+                    </h4>
+                    <p className="mt-0.5 truncate text-xs text-[#CBD5E1]/85 sm:text-sm">
+                      {moment.caption}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            )
+          })}
+        </motion.div>
       </div>
 
       {/* Live Toast */}
