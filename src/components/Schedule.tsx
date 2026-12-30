@@ -223,9 +223,17 @@ export function Schedule() {
                         )}
                       </div>
 
-                      <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-[#22D3EE] sm:text-base">
-                        {item.date}
-                      </p>
+                      <div
+                        className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums backdrop-blur-sm sm:text-base"
+                        style={{
+                          color: '#22D3EE',
+                          borderColor: 'rgba(0, 240, 255, 0.4)',
+                          backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                        }}
+                      >
+                        <Clock className="h-4 w-4 shrink-0 text-[#00F0FF]" />
+                        <span>{item.date}</span>
+                      </div>
 
                       <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
                         {item.title}
@@ -284,12 +292,17 @@ export function Schedule() {
                       )}
                     </div>
 
-                    <p
-                      className="mt-2 font-mono text-sm font-semibold tabular-nums sm:text-base"
-                      style={{ color: item.color }}
+                    <div
+                      className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums backdrop-blur-sm sm:text-base"
+                      style={{
+                        color: item.color,
+                        borderColor: `${item.color}66`,
+                        backgroundColor: `${item.color}14`,
+                      }}
                     >
-                      {item.date}
-                    </p>
+                      <Calendar className="h-4 w-4 shrink-0" style={{ color: item.color }} />
+                      <span>{item.date}</span>
+                    </div>
 
                     <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
                       {item.title}
