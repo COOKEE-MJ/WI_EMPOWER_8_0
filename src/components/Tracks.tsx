@@ -1,257 +1,82 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from 'framer-motion'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Cpu, Layers } from 'lucide-react'
+  ArrowUpRight,
+  Bot,
+  BrainCircuit,
+  Cpu,
+  Gamepad2,
+  Glasses,
+  HeartPulse,
+  Layers,
+  Leaf,
+  Palette,
+  Radio,
+  Sun,
+  Wallet,
+} from 'lucide-react'
 import { ASSET_MANIFEST } from '../assets/manifest'
-import { MASTER_TRACKS, type MasterTrack } from '../data/hackathon'
+import { MASTER_TRACKS } from '../data/hackathon'
 
 const TRACK_ART_MAP: Record<'software' | 'hardware', string> = {
   software: ASSET_MANIFEST.softwareTrackArt.src,
   hardware: ASSET_MANIFEST.hardwareTrackArt.src,
 }
 
-function getShortestDelta(index: number, active: number, total: number): number {
-  let d = index - active
-  while (d > total / 2) d -= total
-  while (d < -total / 2) d += total
-  return d
-}
-
-interface SubTrackBarrelProps {
-  track: MasterTrack
-  prefersReduced: boolean | null
-}
-
-function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
-  const total = track.subTracks.length
-  const stepAngle = 360 / total
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
-  )
-
-  const rotation = useMotionValue(0)
-  const dragStartXRef = useRef(0)
-  const dragStartRotRef = useRef(0)
-  const draggingRef = useRef(false)
-
-  useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 640)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  const cardWidth = isMobile ? 290 : 340
-  const radius =
-    total === 3
-      ? Math.round(cardWidth / 2 / Math.tan(Math.PI / 3)) + (isMobile ? 96 : 136)
-      : Math.round(cardWidth / 2 / Math.tan(Math.PI / total)) + (isMobile ? 28 : 54)
-
-  const snapToStep = (nextContinuousStep: number) => {
-    const normalized = ((Math.round(nextContinuousStep) % total) + total) % total
-    setActiveIndex(normalized)
-    animate(rotation, -nextContinuousStep * stepAngle, {
-      type: 'spring',
-      stiffness: 220,
-      damping: 28,
-      mass: 0.9,
-    })
-  }
-
-  const goBy = (delta: number) => {
-    const currentStep = -rotation.get() / stepAngle
-    snapToStep(Math.round(currentStep) + delta)
-  }
-
-  const goToIndex = (targetIdx: number) => {
-    const currentStep = Math.round(-rotation.get() / stepAngle)
-    const currentMod = ((currentStep % total) + total) % total
-    const delta = getShortestDelta(targetIdx, currentMod, total)
-    snapToStep(currentStep + delta)
-  }
-
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('a, button')) return
-    draggingRef.current = true
-    dragStartXRef.current = e.clientX
-    dragStartRotRef.current = rotation.get()
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return
-    const dx = e.clientX - dragStartXRef.current
-    rotation.set(dragStartRotRef.current + dx * 0.24)
-  }
-
-  const handlePointerUp = () => {
-    if (!draggingRef.current) return
-    draggingRef.current = false
-    const nearestStep = Math.round(-rotation.get() / stepAngle)
-    snapToStep(nearestStep)
-  }
-
-  // Reduced-motion fallback: crisp horizontal snap carousel with no 3D tilt
-  if (prefersReduced) {
-    return (
-      <div className="py-4">
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-          {track.subTracks.map((sub) => (
-            <article
-              key={sub.id}
-              className="flex min-h-[250px] w-[290px] shrink-0 snap-center flex-col justify-between rounded-2xl border border-white/10 bg-[#0D0F18]/85 p-6 backdrop-blur-md sm:w-[340px]"
-            >
-              <div>
-                <h4 className="text-xl font-bold text-[#F8FAFC]">{sub.title}</h4>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#CBD5E1]/88">{sub.summary}</p>
-              </div>
-              <a
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                className="mt-5 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em]"
-                style={{ color: sub.accent }}
-              >
-                <span>Problem Statement</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            </article>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="relative overflow-visible">
-      <div className="flex items-center justify-center gap-2 overflow-visible sm:gap-5">
-        {/* Left Arrow Control */}
-        <button
-          type="button"
-          onClick={() => goBy(-1)}
-          aria-label="Previous sub-track"
-          className="glass-panel z-20 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#22D3EE]/60 hover:bg-white/[0.08]"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-
-        {/* Open Floating 3D Cylindrical Barrel Stage (no clipping vertically) */}
-        <div
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          className="perspective-1200 relative flex min-h-[340px] flex-1 cursor-grab items-center justify-center overflow-visible py-8 active:cursor-grabbing md:min-h-[380px]"
-          style={{ touchAction: 'pan-y' }}
-        >
-          <motion.div
-            style={{
-              rotateY: rotation,
-              transformStyle: 'preserve-3d',
-            }}
-            className="relative flex min-h-[260px] w-full items-center justify-center overflow-visible"
-          >
-            {track.subTracks.map((sub, idx) => {
-              const angle = idx * stepAngle
-              const delta = getShortestDelta(idx, activeIndex, total)
-              const abs = Math.abs(delta)
-              const isFront = abs === 0
-              const isSide = abs === 1
-              const opacity = isFront ? 1 : isSide ? 0.6 : 0
-
-              return (
-                <article
-                  key={sub.id}
-                  onClick={isSide ? () => goToIndex(idx) : undefined}
-                  className={`backface-hidden absolute flex min-h-[250px] w-[290px] flex-col justify-between rounded-2xl bg-[#0D0F18]/85 p-6 text-left backdrop-blur-md transition-opacity duration-300 sm:w-[340px] ${
-                    isFront
-                      ? 'border border-[#EC4899]/65'
-                      : 'border border-white/10'
-                  } ${isSide ? 'cursor-pointer hover:opacity-85' : ''} ${
-                    abs >= 2 ? 'pointer-events-none' : ''
-                  }`}
-                  style={{
-                    transform: `rotateY(${angle}deg) translateZ(${radius}px) scale(${
-                      isFront ? 1 : 0.9
-                    })`,
-                    opacity,
-                    boxShadow: isFront
-                      ? '0 0 32px rgba(236, 72, 153, 0.22), 0 0 22px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255,255,255,0.08)'
-                      : '0 14px 36px rgba(0, 0, 0, 0.5)',
-                  }}
-                >
-                  <div>
-                    <h4 className="text-xl font-bold leading-snug text-[#F8FAFC]">
-                      {sub.title}
-                    </h4>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#CBD5E1]/88">
-                      {sub.summary}
-                    </p>
-                  </div>
-
-                  {/* Problem Statement link intentionally kept empty */}
-                  <a
-                    href="#"
-                    onClick={(e) => e.preventDefault()}
-                    className="mt-6 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80"
-                    style={{ color: sub.accent }}
-                  >
-                    <span>Problem Statement</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                </article>
-              )
-            })}
-          </motion.div>
-        </div>
-
-        {/* Right Arrow Control */}
-        <button
-          type="button"
-          onClick={() => goBy(1)}
-          aria-label="Next sub-track"
-          className="glass-panel z-20 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#F8FAFC] transition hover:border-[#22D3EE]/60 hover:bg-white/[0.08]"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* Floating Dot Indicators + 1 / N Counter */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-        <div className="flex items-center gap-2">
-          {track.subTracks.map((sub, idx) => {
-            const active = idx === activeIndex
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                aria-label={`Show ${sub.title}`}
-                onClick={() => goToIndex(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  active ? 'w-7' : 'w-2 bg-white/25 hover:bg-white/45'
-                }`}
-                style={
-                  active
-                    ? {
-                        background: 'linear-gradient(90deg, #EC4899 0%, #22D3EE 100%)',
-                        boxShadow: '0 0 10px rgba(34,211,238,0.55)',
-                      }
-                    : undefined
-                }
-              />
-            )
-          })}
-        </div>
-        <span className="font-mono text-xs text-[#CBD5E1]/75">
-          {activeIndex + 1} / {total}
-        </span>
-      </div>
-    </div>
-  )
+const SUBTRACK_BANNERS: Record<
+  string,
+  { gradient: string; Icon: typeof Gamepad2; tag: string }
+> = {
+  gaming: {
+    gradient: 'linear-gradient(135deg, rgba(236,72,153,0.42) 0%, rgba(88,28,135,0.5) 55%, #090A0F 100%)',
+    Icon: Gamepad2,
+    tag: 'INTERACTIVE',
+  },
+  'ar-vr': {
+    gradient: 'linear-gradient(135deg, rgba(139,92,246,0.44) 0%, rgba(14,116,144,0.42) 55%, #090A0F 100%)',
+    Icon: Glasses,
+    tag: 'SPATIAL XR',
+  },
+  fintech: {
+    gradient: 'linear-gradient(135deg, rgba(34,211,238,0.38) 0%, rgba(30,58,138,0.48) 55%, #090A0F 100%)',
+    Icon: Wallet,
+    tag: 'PAYMENTS',
+  },
+  'aiml-finance': {
+    gradient: 'linear-gradient(135deg, rgba(244,63,94,0.4) 0%, rgba(88,28,135,0.48) 55%, #090A0F 100%)',
+    Icon: BrainCircuit,
+    tag: 'AI / ML',
+  },
+  healthcare: {
+    gradient: 'linear-gradient(135deg, rgba(34,211,238,0.38) 0%, rgba(16,185,129,0.36) 55%, #090A0F 100%)',
+    Icon: HeartPulse,
+    tag: 'MEDTECH',
+  },
+  'green-tech-sw': {
+    gradient: 'linear-gradient(135deg, rgba(52,211,153,0.38) 0%, rgba(14,116,144,0.42) 55%, #090A0F 100%)',
+    Icon: Leaf,
+    tag: 'CLIMATE',
+  },
+  'ui-ux': {
+    gradient: 'linear-gradient(135deg, rgba(251,146,60,0.4) 0%, rgba(236,72,153,0.38) 55%, #090A0F 100%)',
+    Icon: Palette,
+    tag: 'DESIGN',
+  },
+  robotics: {
+    gradient: 'linear-gradient(135deg, rgba(34,211,238,0.42) 0%, rgba(30,41,59,0.65) 55%, #090A0F 100%)',
+    Icon: Bot,
+    tag: 'ROBOTICS',
+  },
+  iot: {
+    gradient: 'linear-gradient(135deg, rgba(167,139,250,0.42) 0%, rgba(14,116,144,0.45) 55%, #090A0F 100%)',
+    Icon: Radio,
+    tag: 'EDGE IOT',
+  },
+  'assistive-green-hw': {
+    gradient: 'linear-gradient(135deg, rgba(251,146,60,0.42) 0%, rgba(52,211,153,0.34) 55%, #090A0F 100%)',
+    Icon: Sun,
+    tag: 'ASSISTIVE',
+  },
 }
 
 export function Tracks() {
@@ -287,12 +112,12 @@ export function Tracks() {
           Hackathon <span className="brand-gradient-text">Tracks</span>
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-          Hover to preview each domain, or click a track card to spin through its sub-tracks.
+          Select a master track to explore its specialized domains and problem tracks.
         </p>
       </div>
 
-      {/* Strictly 2 Master Track Cards: Software Track & Hardware Track */}
-      <div className="mt-12 grid gap-8 md:grid-cols-2">
+      {/* Compact 2 Master Track Cards: Software Track & Hardware Track */}
+      <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-2">
         {MASTER_TRACKS.map((track) => {
           const isOpen = expandedId === track.id
           const isMissing = missingArt[track.id]
@@ -302,28 +127,28 @@ export function Tracks() {
               type="button"
               onClick={() => toggleTrack(track.id)}
               aria-expanded={isOpen}
-              whileHover={prefersReduced ? undefined : { y: -6 }}
+              whileHover={prefersReduced ? undefined : { y: -4 }}
               transition={{ type: 'spring', stiffness: 280, damping: 24 }}
               data-cursor="card"
-              className="group glass-panel-strong relative flex min-h-[340px] cursor-pointer flex-col items-center justify-between overflow-hidden rounded-[2rem] p-8 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+              className="group glass-panel-strong relative flex flex-col items-center justify-between overflow-hidden rounded-2xl p-6 text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] sm:p-7"
               style={{
                 borderColor: isOpen
                   ? `rgba(${track.accentRgb}, 0.72)`
                   : `rgba(${track.accentRgb}, 0.28)`,
                 boxShadow: isOpen
-                  ? `0 24px 64px rgba(0,0,0,0.52), 0 0 42px rgba(${track.accentRgb}, 0.22)`
-                  : `0 18px 48px rgba(0,0,0,0.45)`,
+                  ? `0 20px 50px rgba(0,0,0,0.5), 0 0 32px rgba(${track.accentRgb}, 0.2)`
+                  : `0 14px 36px rgba(0,0,0,0.42)`,
               }}
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-40 transition-opacity duration-300 group-hover:opacity-75"
+                className="pointer-events-none absolute inset-0 opacity-35 transition-opacity duration-300 group-hover:opacity-70"
                 style={{
-                  background: `radial-gradient(circle at 50% 38%, rgba(${track.accentRgb}, 0.24), transparent 66%)`,
+                  background: `radial-gradient(circle at 50% 35%, rgba(${track.accentRgb}, 0.24), transparent 66%)`,
                 }}
               />
 
-              <div className="relative z-10 flex h-44 w-44 items-center justify-center sm:h-52 sm:w-52">
+              <div className="relative z-10 flex h-32 w-32 items-center justify-center sm:h-36 sm:w-36">
                 {!isMissing ? (
                   <img
                     src={TRACK_ART_MAP[track.id]}
@@ -332,29 +157,29 @@ export function Tracks() {
                     className="h-full w-full object-contain mix-blend-screen transition-transform duration-500 group-hover:scale-105"
                   />
                 ) : track.id === 'software' ? (
-                  <Layers className="h-20 w-20" style={{ color: track.accent }} />
+                  <Layers className="h-14 w-14" style={{ color: track.accent }} />
                 ) : (
-                  <Cpu className="h-20 w-20" style={{ color: track.accent }} />
+                  <Cpu className="h-14 w-14" style={{ color: track.accent }} />
                 )}
               </div>
 
-              <div className="relative z-10 mt-4 w-full">
-                <h3 className="text-3xl font-bold tracking-tight text-[#F8FAFC]">
+              <div className="relative z-10 mt-3 w-full">
+                <h3 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
                   {track.title}
                 </h3>
 
                 <div
-                  className={`mt-2 overflow-hidden transition-all duration-300 ${
+                  className={`mt-1.5 overflow-hidden transition-all duration-300 ${
                     isOpen
-                      ? 'max-h-40 opacity-100'
-                      : 'max-h-0 opacity-0 group-hover:max-h-40 group-hover:opacity-100 group-focus-visible:max-h-40 group-focus-visible:opacity-100'
+                      ? 'max-h-36 opacity-100'
+                      : 'max-h-0 opacity-0 group-hover:max-h-36 group-hover:opacity-100 group-focus-visible:max-h-36 group-focus-visible:opacity-100'
                   }`}
                 >
                   <p className="mx-auto max-w-md pt-1 text-sm leading-relaxed text-[#CBD5E1]/90">
                     {track.description}
                   </p>
                   <span
-                    className="mt-3 inline-block font-mono text-[11px] font-semibold uppercase tracking-[0.2em]"
+                    className="mt-2.5 inline-block font-mono text-[11px] font-semibold uppercase tracking-[0.2em]"
                     style={{ color: track.accent }}
                   >
                     {isOpen
@@ -368,69 +193,116 @@ export function Tracks() {
         })}
       </div>
 
-      {/* Open Floating Dashed Connector + 3D Rotating Barrel (No Outer Dark Box) */}
+      {/* Single Dashed Connector Line + Balanced 3-Card Sub-Track Grid */}
       <AnimatePresence mode="wait">
         {activeTrack && (
           <motion.div
             key={activeTrack.id}
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.35 }}
-            className="mt-8 overflow-visible"
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+            className="mx-auto mt-2 max-w-6xl"
           >
-            {/* Dashed Pink/Magenta Connector Branch SVG */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 800 56"
-              className="mx-auto h-12 w-full max-w-5xl"
-              preserveAspectRatio="none"
-              fill="none"
-            >
-              <path
-                d={`M ${activeTrack.id === 'software' ? 200 : 600} 0 V 22 H 120 V 56`}
-                stroke={activeTrack.accent}
-                strokeWidth="2"
-                strokeDasharray="6 5"
-                opacity="0.7"
+            {/* Single Clean Dashed Connector Line */}
+            <div className="flex flex-col items-center">
+              <div
+                aria-hidden="true"
+                className="h-10 w-0 border-l-2 border-dashed"
+                style={{ borderColor: activeTrack.accent }}
               />
-              <path
-                d={`M ${activeTrack.id === 'software' ? 200 : 600} 0 V 22 H 400 V 56`}
-                stroke={activeTrack.accent}
-                strokeWidth="2"
-                opacity="0.85"
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full"
+                style={{
+                  backgroundColor: activeTrack.accent,
+                  boxShadow: `0 0 12px ${activeTrack.accent}`,
+                }}
               />
-              <path
-                d={`M ${activeTrack.id === 'software' ? 200 : 600} 0 V 22 H 680 V 56`}
-                stroke={activeTrack.accent}
-                strokeWidth="2"
-                strokeDasharray="6 5"
-                opacity="0.7"
-              />
-              <circle cx="120" cy="54" r="3.5" fill={activeTrack.accent} />
-              <circle cx="400" cy="54" r="4" fill={activeTrack.accent} />
-              <circle cx="680" cy="54" r="3.5" fill={activeTrack.accent} />
-            </svg>
+            </div>
 
-            {/* Heading + Pill Badge Floating Directly Over the Open Starfield */}
-            <div className="mt-4 overflow-visible px-2 sm:px-4">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-xl font-bold text-[#F8FAFC] sm:text-2xl">
-                  {activeTrack.title} — Sub-Tracks
-                </h3>
-                <span
-                  className="rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em]"
-                  style={{
-                    color: activeTrack.accent,
-                    borderColor: `rgba(${activeTrack.accentRgb}, 0.4)`,
-                    backgroundColor: `rgba(${activeTrack.accentRgb}, 0.1)`,
-                  }}
-                >
-                  {activeTrack.countLabel}
-                </span>
-              </div>
+            {/* Header Row */}
+            <div className="mb-6 mt-4 flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-xl font-bold text-[#F8FAFC] sm:text-2xl">
+                {activeTrack.title} — Sub-Tracks
+              </h3>
+              <span
+                className="rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em]"
+                style={{
+                  color: activeTrack.accent,
+                  borderColor: `rgba(${activeTrack.accentRgb}, 0.4)`,
+                  backgroundColor: `rgba(${activeTrack.accentRgb}, 0.1)`,
+                }}
+              >
+                {activeTrack.countLabel}
+              </span>
+            </div>
 
-              <SubTrackBarrel track={activeTrack} prefersReduced={prefersReduced} />
+            {/* Balanced Equal-Height 3-Card Grid with Compact Artwork Banners */}
+            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3">
+              {activeTrack.subTracks.map((sub, idx) => {
+                const banner = SUBTRACK_BANNERS[sub.id] ?? {
+                  gradient: `linear-gradient(135deg, ${sub.accent}55, #090A0F)`,
+                  Icon: Layers,
+                  tag: 'TRACK',
+                }
+                const Icon = banner.Icon
+
+                return (
+                  <motion.article
+                    key={sub.id}
+                    initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.28,
+                      delay: prefersReduced ? 0 : idx * 0.04,
+                    }}
+                    className="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-[#0D0F18]/85 p-5 backdrop-blur-md transition-colors hover:border-white/25"
+                  >
+                    <div>
+                      {/* Compact Artwork Banner Slot */}
+                      <div
+                        className="relative mb-4 flex h-32 w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#090A0F] sm:h-36"
+                        style={{ background: banner.gradient }}
+                      >
+                        <Icon
+                          className="relative z-10 h-12 w-12 transition-transform duration-300 group-hover:scale-110"
+                          style={{
+                            color: sub.accent,
+                            filter: `drop-shadow(0 0 18px ${sub.accent}88)`,
+                          }}
+                        />
+                        <span className="absolute left-3 top-3 z-10 rounded-full border border-white/15 bg-[#090A0F]/75 px-2.5 py-0.5 font-mono text-[9px] font-semibold tracking-[0.18em] text-[#F8FAFC] backdrop-blur-sm">
+                          {banner.tag}
+                        </span>
+                        {/* Subtle bottom gradient fade into card surface */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#0D0F18] via-[#0D0F18]/50 to-transparent"
+                        />
+                      </div>
+
+                      <h4 className="text-lg font-bold leading-snug text-[#F8FAFC]">
+                        {sub.title}
+                      </h4>
+                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#CBD5E1]/85">
+                        {sub.summary}
+                      </p>
+                    </div>
+
+                    {/* Problem Statement link intentionally kept empty */}
+                    <a
+                      href="#"
+                      onClick={(e) => e.preventDefault()}
+                      className="mt-5 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80"
+                      style={{ color: sub.accent }}
+                    >
+                      <span>Problem Statement</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </motion.article>
+                )
+              })}
             </div>
           </motion.div>
         )}
