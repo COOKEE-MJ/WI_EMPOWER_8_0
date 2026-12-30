@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { Calendar, Clock, Lightbulb, Rocket, Trophy } from 'lucide-react'
 
@@ -13,8 +13,6 @@ interface TimelineMilestone {
   description: string
   color: string
   Icon: typeof Calendar
-  isLive?: boolean
-  progress?: number
   badge?: string
 }
 
@@ -48,9 +46,6 @@ const MILESTONES: TimelineMilestone[] = [
       'Live coding, midnight mentor checkpoints, hardware maker-bay access, and rapid iterative prototyping.',
     color: '#00F0FF',
     Icon: Rocket,
-    isLive: true,
-    progress: 64,
-    badge: 'LIVE SPRINT',
   },
   {
     id: 'sprint-04',
@@ -78,6 +73,8 @@ const MILESTONES: TimelineMilestone[] = [
 export function Schedule() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const prefersReduced = useReducedMotion()
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -130,13 +127,11 @@ export function Schedule() {
 
       {/* Vertical Glowing Spine Timeline */}
       <div className="relative mt-12">
-        {/* Static faint guide track */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-6 left-4 top-6 w-[2px] -translate-x-1/2 rounded-full bg-white/10 sm:left-5"
         />
 
-        {/* Animated scroll-driven glowing gradient spine */}
         <motion.div
           aria-hidden="true"
           style={{
@@ -152,7 +147,7 @@ export function Schedule() {
         <div className="space-y-4 sm:space-y-5">
           {MILESTONES.map((item, idx) => {
             const Icon = item.Icon
-            const isLive = Boolean(item.isLive)
+            const isHighlighted = hoveredId === item.id || activeId === item.id
 
             return (
               <motion.div
@@ -163,156 +158,93 @@ export function Schedule() {
                 transition={{ duration: 0.45, delay: prefersReduced ? 0 : idx * 0.06 }}
                 className="relative pl-11 sm:pl-14"
               >
-                {/* Glowing Milestone Node directly on the vertical spine */}
+                {/* Identical Milestone Node directly on the vertical spine */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute left-4 top-1/2 -translate-x-1/2 -translate-y-1/2 sm:left-5"
                 >
-                  {isLive ? (
-                    <div className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#00F0FF]/80 bg-[#090A0F] shadow-[0_0_24px_rgba(0,240,255,0.65)]">
-                      <span
-                        className="h-4 w-4 rounded-full"
-                        style={{
-                          background:
-                            'linear-gradient(135deg, #00F0FF 0%, #8A2BE2 55%, #FF2A85 100%)',
-                        }}
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      className="flex h-5 w-5 items-center justify-center rounded-full border-2 bg-[#090A0F]"
-                      style={{
-                        borderColor: item.color,
-                        boxShadow: `0 0 16px ${item.color}AA`,
-                      }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Card Container (Cyan-to-Magenta Gradient Border on LIVE SPRINT-03) */}
-                {isLive ? (
                   <div
-                    className="rounded-2xl p-[1.5px]"
+                    className={`flex items-center justify-center rounded-full border-2 bg-[#090A0F] transition-all duration-200 ${
+                      isHighlighted ? 'h-6 w-6 scale-110' : 'h-5 w-5'
+                    }`}
                     style={{
-                      background:
-                        'linear-gradient(125deg, #00F0FF 0%, #8A2BE2 52%, #FF2A85 100%)',
-                      boxShadow:
-                        '0 18px 48px rgba(0,0,0,0.55), 0 0 32px rgba(0,240,255,0.2), 0 0 28px rgba(255,42,133,0.16)',
+                      borderColor: item.color,
+                      boxShadow: isHighlighted
+                        ? `0 0 22px ${item.color}`
+                        : `0 0 14px ${item.color}99`,
                     }}
                   >
-                    <article className="rounded-[14.5px] bg-[#0D0F18]/92 p-5 backdrop-blur-md sm:p-7">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider text-[#00F0FF] sm:text-sm">
-                          <Icon className="h-4 w-4 shrink-0" />
-                          <span>{item.tag}</span>
-                        </div>
-                        {item.badge && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00F0FF]/55 bg-[#00F0FF]/12 px-3 py-1 font-mono text-xs font-semibold text-[#00F0FF] sm:text-sm">
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full bg-[#00F0FF] ${
-                                !prefersReduced ? 'animate-pulse' : ''
-                              }`}
-                            />
-                            {item.badge}
-                          </span>
-                        )}
-                      </div>
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                  </div>
+                </div>
 
-                      <div
-                        className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums backdrop-blur-sm sm:text-base"
+                {/* Equal Neutral Card — Highlight ONLY on Hover or Click */}
+                <article
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={activeId === item.id}
+                  onMouseEnter={() => setHoveredId(item.id)}
+                  onMouseLeave={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
+                  onClick={() => setActiveId((prev) => (prev === item.id ? null : item.id))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setActiveId((prev) => (prev === item.id ? null : item.id))
+                    }
+                  }}
+                  className="cursor-pointer rounded-2xl border bg-[#0D0F18]/80 p-5 backdrop-blur-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF] sm:p-7"
+                  style={{
+                    borderColor: isHighlighted ? item.color : 'rgba(255, 255, 255, 0.1)',
+                    boxShadow: isHighlighted
+                      ? `0 18px 44px rgba(0,0,0,0.5), 0 0 28px ${item.color}33`
+                      : 'none',
+                  }}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div
+                      className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider sm:text-sm"
+                      style={{ color: item.color }}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.tag}</span>
+                    </div>
+                    {item.badge && (
+                      <span
+                        className="rounded-full border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider sm:text-sm"
                         style={{
-                          color: '#22D3EE',
-                          borderColor: 'rgba(0, 240, 255, 0.4)',
-                          backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                          color: item.color,
+                          borderColor: `${item.color}66`,
+                          backgroundColor: `${item.color}1A`,
                         }}
                       >
-                        <Clock className="h-4 w-4 shrink-0 text-[#00F0FF]" />
-                        <span>{item.date}</span>
-                      </div>
-
-                      <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
-                        {item.title}
-                      </h3>
-
-                      <p className="mt-2 text-[15px] leading-relaxed text-slate-300/90 sm:text-base">
-                        {item.description}
-                      </p>
-
-                      {item.progress !== undefined && (
-                        <div className="mt-5">
-                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#CBD5E1] sm:text-sm">
-                            <span className="inline-flex items-center gap-1.5 text-[#00F0FF]">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#00F0FF]" />
-                              36H SPRINT // {item.progress}% COMPLETE
-                            </span>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              whileInView={{ width: `${item.progress}%` }}
-                              viewport={{ once: true }}
-                              transition={{ duration: prefersReduced ? 0 : 0.9 }}
-                              className="h-full rounded-full"
-                              style={{
-                                background:
-                                  'linear-gradient(90deg, #00F0FF 0%, #8A2BE2 55%, #FF2A85 100%)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </article>
+                        {item.badge}
+                      </span>
+                    )}
                   </div>
-                ) : (
-                  <article className="rounded-2xl border border-white/10 bg-[#0D0F18]/80 p-5 backdrop-blur-md transition-colors hover:border-white/20 sm:p-7">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div
-                        className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider sm:text-sm"
-                        style={{ color: item.color }}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.tag}</span>
-                      </div>
-                      {item.badge && (
-                        <span
-                          className="rounded-full border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider sm:text-sm"
-                          style={{
-                            color: item.color,
-                            borderColor: `${item.color}66`,
-                            backgroundColor: `${item.color}1A`,
-                          }}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
 
-                    <div
-                      className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums backdrop-blur-sm sm:text-base"
-                      style={{
-                        color: item.color,
-                        borderColor: `${item.color}66`,
-                        backgroundColor: `${item.color}14`,
-                      }}
-                    >
-                      <Calendar className="h-4 w-4 shrink-0" style={{ color: item.color }} />
-                      <span>{item.date}</span>
-                    </div>
+                  <div
+                    className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums backdrop-blur-sm sm:text-base"
+                    style={{
+                      color: item.color,
+                      borderColor: `${item.color}66`,
+                      backgroundColor: `${item.color}14`,
+                    }}
+                  >
+                    <Calendar className="h-4 w-4 shrink-0" style={{ color: item.color }} />
+                    <span>{item.date}</span>
+                  </div>
 
-                    <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
-                      {item.title}
-                    </h3>
+                  <h3 className="mt-2.5 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
+                    {item.title}
+                  </h3>
 
-                    <p className="mt-2 text-[15px] leading-relaxed text-slate-300/90 sm:text-base">
-                      {item.description}
-                    </p>
-                  </article>
-                )}
+                  <p className="mt-2 text-[15px] leading-relaxed text-slate-300/90 sm:text-base">
+                    {item.description}
+                  </p>
+                </article>
               </motion.div>
             )
           })}
