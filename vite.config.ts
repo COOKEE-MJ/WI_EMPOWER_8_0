@@ -4,6 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/wi-empower-8-0/',
+  base: '/WI_EMPOWER_8_0/',
   plugins: [react(), tailwindcss()],
 })
