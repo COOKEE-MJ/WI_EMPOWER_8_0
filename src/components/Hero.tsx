@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { ArrowUpRight, Zap } from 'lucide-react'
-import { ASSET_MANIFEST } from '../assets/manifest'
-import { HACKATHON_TARGET_ISO, HERO_STATS } from '../data/hackathon'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowDown, ArrowUpRight, Clock, Sparkles, Trophy, Users } from 'lucide-react'
+import { HACKATHON_TARGET_ISO } from '../data/hackathon'
 
 interface Countdown {
   days: string
@@ -10,6 +9,84 @@ interface Countdown {
   minutes: string
   seconds: string
 }
+
+interface GalaxyNode {
+  id: string
+  label: string
+  targetId: string
+  color: string
+  glowRgba: string
+  // Position percentages inside the accretion stage
+  left: string
+  top: string
+  tooltipSide: 'left' | 'right' | 'top' | 'bottom'
+  spinDuration: number
+}
+
+const GALAXY_NODES: GalaxyNode[] = [
+  {
+    id: 'about',
+    label: 'ABOUT',
+    targetId: 'about',
+    color: '#A78BFA',
+    glowRgba: 'rgba(167, 139, 250, 0.55)',
+    left: '21%',
+    top: '30%',
+    tooltipSide: 'top',
+    spinDuration: 16,
+  },
+  {
+    id: 'schedule',
+    label: 'SCHEDULE',
+    targetId: 'schedule',
+    color: '#818CF8',
+    glowRgba: 'rgba(129, 140, 248, 0.55)',
+    left: '16%',
+    top: '74%',
+    tooltipSide: 'top',
+    spinDuration: 19,
+  },
+  {
+    id: 'events',
+    label: 'EVENTS',
+    targetId: 'events',
+    color: '#00F0FF',
+    glowRgba: 'rgba(0, 240, 255, 0.55)',
+    left: '74%',
+    top: '20%',
+    tooltipSide: 'right',
+    spinDuration: 15,
+  },
+  {
+    id: 'tracks',
+    label: 'TRACKS',
+    targetId: 'tracks',
+    color: '#FF2A85',
+    glowRgba: 'rgba(255, 42, 133, 0.62)',
+    left: '84%',
+    top: '50%',
+    tooltipSide: 'top',
+    spinDuration: 14,
+  },
+  {
+    id: 'prizes',
+    label: 'PRIZES',
+    targetId: 'prizes',
+    color: '#FB923C',
+    glowRgba: 'rgba(251, 146, 60, 0.55)',
+    left: '73%',
+    top: '82%',
+    tooltipSide: 'bottom',
+    spinDuration: 18,
+  },
+]
+
+const HUD_STATS = [
+  { Icon: Trophy, text: '₹3,50,000+ PRIZE POOL', color: '#FB923C' },
+  { Icon: Clock, text: '36-HOUR BUILD', color: '#22D3EE' },
+  { Icon: Sparkles, text: '50+ MENTORS', color: '#A78BFA' },
+  { Icon: Users, text: '1,000+ INNOVATORS', color: '#EC4899' },
+]
 
 function computeCountdown(): Countdown {
   const target = new Date(HACKATHON_TARGET_ISO).getTime()
@@ -28,222 +105,318 @@ function computeCountdown(): Countdown {
   }
 }
 
-const SOFT_MASK = {
-  WebkitMaskImage:
-    'radial-gradient(ellipse 88% 86% at center, black 58%, transparent 100%)',
-  maskImage:
-    'radial-gradient(ellipse 88% 86% at center, black 58%, transparent 100%)',
-} as const
+interface VortexParticle {
+  arm: number
+  dist: number // 0.04..1
+  angleOffset: number
+  speed: number
+  size: number
+  alpha: number
+  hue: 'white' | 'cyan' | 'violet' | 'pink'
+}
+
+function GalacticVortexCanvas({ reduced }: { reduced: boolean | null }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+    let dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let rafId = 0
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect()
+      width = rect.width || 960
+      height = rect.height || 360
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    resize()
+
+    const count = width < 640 ? 650 : 1350
+    const arms = 3
+    const particles: VortexParticle[] = Array.from({ length: count }, (_, i) => {
+      const dist = Math.pow(Math.random(), 0.78)
+      const hueRoll = Math.random()
+      return {
+        arm: i % arms,
+        dist: 0.04 + dist * 0.96,
+        angleOffset: (Math.random() - 0.5) * (0.45 + dist * 0.7),
+        speed: (0.00018 + (1 - dist) * 0.00055) * (0.85 + Math.random() * 0.3),
+        size: 0.55 + Math.random() * (dist < 0.25 ? 1.8 : 1.3),
+        alpha: (1 - dist * 0.65) * (0.35 + Math.random() * 0.6),
+        hue:
+          hueRoll < 0.48
+            ? 'white'
+            : hueRoll < 0.78
+              ? 'cyan'
+              : hueRoll < 0.92
+                ? 'violet'
+                : 'pink',
+      }
+    })
+
+    const renderFrame = (time: number) => {
+      ctx.clearRect(0, 0, width, height)
+      const cx = width / 2
+      const cy = height / 2
+      const rx = width * 0.36
+      const ry = height * 0.38
+
+      // White-hot galactic core glow
+      const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx * 0.55, 110))
+      coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)')
+      coreGrad.addColorStop(0.14, 'rgba(224, 242, 254, 0.68)')
+      coreGrad.addColorStop(0.32, 'rgba(0, 240, 255, 0.26)')
+      coreGrad.addColorStop(0.58, 'rgba(138, 43, 226, 0.14)')
+      coreGrad.addColorStop(1, 'rgba(9, 10, 15, 0)')
+      ctx.fillStyle = coreGrad
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, rx * 0.7, ry * 0.65, -0.08, 0, Math.PI * 2)
+      ctx.fill()
+
+      // Faint elliptical coordinate rings
+      ctx.save()
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)'
+      ctx.lineWidth = 0.8
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, width * 0.44, height * 0.44, -0.06, 0, Math.PI * 2)
+      ctx.stroke()
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)'
+      ctx.setLineDash([4, 8])
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, width * 0.32, height * 0.32, -0.06, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+
+      // Swirling spiral stardust particles
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      for (const p of particles) {
+        const spin = reduced ? 0 : time * p.speed
+        const armAngle = (p.arm / arms) * Math.PI * 2
+        const spiralTwist = p.dist * 4.4
+        const theta = armAngle + spiralTwist + p.angleOffset + spin
+
+        // Slight elliptical tilt matching perspective accretion disk
+        const px = cx + Math.cos(theta) * rx * p.dist * 1.18
+        const py = cy + Math.sin(theta) * ry * p.dist * 0.82
+
+        const color =
+          p.hue === 'white'
+            ? `rgba(255,255,255,${p.alpha})`
+            : p.hue === 'cyan'
+              ? `rgba(0,240,255,${p.alpha * 0.9})`
+              : p.hue === 'violet'
+                ? `rgba(167,139,250,${p.alpha * 0.85})`
+                : `rgba(255,42,133,${p.alpha * 0.82})`
+
+        ctx.fillStyle = color
+        ctx.beginPath()
+        ctx.arc(px, py, p.size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+
+      if (!reduced) {
+        rafId = window.requestAnimationFrame(renderFrame)
+      }
+    }
+
+    renderFrame(performance.now())
+
+    window.addEventListener('resize', resize)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', resize)
+    }
+  }, [reduced])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  )
+}
 
 export function Hero() {
-  const sectionRef = useRef<HTMLElement | null>(null)
   const prefersReduced = useReducedMotion()
-
   const [countdown, setCountdown] = useState<Countdown>(() => computeCountdown())
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  })
-
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 26,
-    restDelta: 0.001,
-  })
-
-  // Gentle smooth scroll effect ONLY: hands ±40px, orb 1 -> 1.18, rig opacity -> 0.25
-  const leftHandX = useTransform(smoothProgress, [0, 1], [0, -40])
-  const rightHandX = useTransform(smoothProgress, [0, 1], [0, 40])
-  const orbScale = useTransform(smoothProgress, [0, 1], [1, 1.18])
-  const rigOpacity = useTransform(smoothProgress, [0, 1], [1, 0.25])
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [pulseId, setPulseId] = useState<string | null>(null)
 
   useEffect(() => {
     const id = window.setInterval(() => setCountdown(computeCountdown()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
+  const handleJump = (node: GalaxyNode) => {
+    setPulseId(node.id)
+    window.setTimeout(() => setPulseId(null), 550)
+    const target = document.getElementById(node.targetId)
+    if (target) {
+      target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' })
+    }
+  }
+
   return (
     <section
       id="top"
-      ref={sectionRef}
       className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip px-4 pb-8 pt-28 sm:px-6 lg:px-8"
     >
-      {/* Breathing ambient obsidian radial glows */}
-      <div
-        aria-hidden="true"
-        className="ambient-glow pointer-events-none absolute -top-24 left-1/2 z-0 h-[540px] w-[780px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(236,72,153,0.18),rgba(167,139,250,0.08)_45%,transparent_72%)] blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="ambient-glow-delayed pointer-events-none absolute bottom-10 right-[-8%] z-0 h-[420px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.16),transparent_68%)] blur-2xl"
-      />
-
-      {/* Calm Background Hands + Orb Rig (z-0, pointer-events-none, select-none) */}
-      <motion.div
-        aria-hidden="true"
-        style={prefersReduced ? undefined : { opacity: rigOpacity }}
-        className="pointer-events-none absolute inset-x-0 bottom-[130px] z-0 flex h-[280px] items-center justify-center select-none sm:bottom-[140px] sm:h-[340px] lg:h-[380px]"
-      >
-        {/* Subtle Ambient Glow Behind Orb */}
-        <div
-          className="pointer-events-none absolute h-64 w-80 rounded-full opacity-55 blur-3xl sm:h-80 sm:w-[440px]"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(236,72,153,0.36) 0%, rgba(167,139,250,0.24) 44%, rgba(34,211,238,0.2) 72%, transparent 100%)',
-          }}
-        />
-
-        <div className="relative flex w-full max-w-4xl items-center justify-center">
-          {/* Left Crystal Hand */}
-          <motion.img
-            src={ASSET_MANIFEST.heroHandLeft.src}
-            alt=""
-            style={prefersReduced ? undefined : { x: leftHandX }}
-            className="pointer-events-none absolute left-[2%] top-1/2 w-[38%] max-w-[320px] -translate-y-1/2 select-none object-contain mix-blend-screen sm:left-[6%] sm:w-[34%]"
-            draggable={false}
-          />
-
-          {/* Center Faceted Crystal Orb */}
-          <motion.img
-            src={ASSET_MANIFEST.heroOrb.src}
-            alt=""
-            style={prefersReduced ? undefined : { scale: orbScale, ...SOFT_MASK }}
-            className="pointer-events-none relative z-[1] h-36 w-36 select-none object-contain mix-blend-screen sm:h-48 sm:w-48 lg:h-56 lg:w-56"
-            draggable={false}
-          />
-
-          {/* Right Crystal Hand */}
-          <motion.img
-            src={ASSET_MANIFEST.heroHandRight.src}
-            alt=""
-            style={prefersReduced ? undefined : { x: rightHandX }}
-            className="pointer-events-none absolute right-[2%] top-1/2 w-[38%] max-w-[320px] -translate-y-1/2 select-none object-contain mix-blend-screen sm:right-[6%] sm:w-[34%]"
-            draggable={false}
-          />
-        </div>
-      </motion.div>
-
-      {/* Foreground Content Layer (Strictly relative z-10) */}
-      <div className="relative z-10 mx-auto flex max-w-5xl flex-1 flex-col items-center justify-center pb-56 text-center sm:pb-64 lg:pb-72">
-        {/* Display Title with Idle Float, Specular Light-Sweep & Staggered 4-Point Star Glints */}
+      {/* Clean floating typography — NO eyebrow pill, NO dark box behind headline */}
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center text-center">
+        {/* Main Metallic Headline + Gradient 8.0 with Orbital Rings */}
         <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 20, scale: 0.98 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 18 }}
           animate={
             prefersReduced
-              ? { opacity: 1, y: 0, scale: 1 }
-              : { opacity: 1, y: [0, -5, 0], scale: 1 }
+              ? { opacity: 1, y: 0 }
+              : { opacity: 1, y: [0, -4, 0] }
           }
           transition={
             prefersReduced
               ? { duration: 0 }
               : {
-                  opacity: { duration: 0.65, delay: 0.08 },
-                  scale: { duration: 0.65, delay: 0.08 },
-                  y: { duration: 5, repeat: Infinity, ease: 'easeInOut' },
+                  opacity: { duration: 0.6 },
+                  y: { duration: 5.5, repeat: Infinity, ease: 'easeInOut' },
                 }
           }
-          className="relative mt-5 inline-block"
+          className="relative inline-flex flex-wrap items-baseline justify-center gap-x-4 sm:gap-x-5"
         >
+          {/* Subtle ambient backlight */}
           <div
             aria-hidden="true"
-            className="heading-glow-breathe pointer-events-none absolute -inset-x-6 -inset-y-3 rounded-full blur-2xl"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-4 rounded-full opacity-45 blur-3xl"
             style={{
               background:
-                'linear-gradient(90deg, rgba(244,63,94,0.34), rgba(167,139,250,0.28), rgba(34,211,238,0.34))',
+                'radial-gradient(ellipse at 72% 50%, rgba(0,240,255,0.34), rgba(255,42,133,0.28) 38%, rgba(224,242,254,0.12) 68%, transparent 100%)',
             }}
           />
 
-          <div className="relative overflow-hidden px-2 py-1">
-            <h1 className="relative text-5xl font-bold leading-[0.98] tracking-[-0.04em] sm:text-7xl lg:text-[5.5rem]">
-              <span className="brand-gradient-text drop-shadow-[0_0_40px_rgba(236,72,153,0.28)]">
-                WI EMPOWER 8.0
-              </span>
-            </h1>
+          <h1 className="relative font-display text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl lg:text-[92px]">
+            <span
+              className="bg-clip-text text-transparent"
+              style={{
+                backgroundImage:
+                  'linear-gradient(180deg, #FFFFFF 0%, #E0F2FE 56%, #94A3B8 100%)',
+                filter: 'drop-shadow(0 0 24px rgba(224,242,254,0.22))',
+              }}
+            >
+              WI EMPOWER
+            </span>
+          </h1>
 
-            {!prefersReduced && (
-              <motion.div
-                aria-hidden="true"
-                initial={{ x: '-120%' }}
-                animate={{ x: ['-120%', '220%'] }}
-                transition={{
-                  duration: 2.0,
-                  repeat: Infinity,
-                  repeatDelay: 3.5,
-                  ease: 'easeInOut',
-                }}
-                className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 mix-blend-screen"
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent, rgba(255,255,255,0.42), rgba(34,211,238,0.28), transparent)',
-                }}
+          <span className="relative inline-block font-display text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl lg:text-[92px]">
+            <span
+              className="relative z-10 bg-clip-text text-transparent"
+              style={{
+                backgroundImage:
+                  'linear-gradient(115deg, #FF2A85 0%, #8A2BE2 50%, #00F0FF 100%)',
+                filter: 'drop-shadow(0 0 28px rgba(0,240,255,0.35))',
+              }}
+            >
+              8.0
+            </span>
+
+            {/* Delicate Orbital Light Rings Threading Through 8.0 */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 96"
+              className="pointer-events-none absolute -inset-x-4 top-1/2 h-[72%] w-[calc(100%+2rem)] -translate-y-1/2 overflow-visible"
+              fill="none"
+            >
+              <ellipse
+                cx="110"
+                cy="48"
+                rx="102"
+                ry="18"
+                stroke="#00F0FF"
+                strokeWidth="1.2"
+                opacity="0.62"
+                transform="rotate(-11 110 48)"
               />
-            )}
-          </div>
+              <ellipse
+                cx="110"
+                cy="48"
+                rx="96"
+                ry="14"
+                stroke="#FF2A85"
+                strokeWidth="0.9"
+                opacity="0.52"
+                transform="rotate(9 110 48)"
+              />
+            </svg>
+          </span>
         </motion.div>
 
-        {/* Tagline */}
+        {/* Crisp Subtitle */}
         <motion.p
-          initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.16 }}
-          className="mt-4 max-w-2xl text-base leading-relaxed text-[#CBD5E1] sm:text-lg"
+          transition={{ duration: 0.55, delay: 0.1 }}
+          className="relative z-10 mt-5 max-w-xl text-sm leading-relaxed text-[#CBD5E1]/92 sm:text-base"
         >
           Where passion meets code &amp; leadership. Build software, AI systems, and hardware
-          prototypes alongside 1,000+ innovators from campuses nationwide.
+          prototypes alongside 1,000+ innovators nationwide.
         </motion.p>
 
-        {/* Live Countdown with Magenta-to-Cyan Gradient Border */}
+        {/* Technical Countdown HUD */}
         <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.24 }}
-          className="mt-6 inline-flex rounded-2xl bg-gradient-to-r from-[#EC4899]/60 via-[#A78BFA]/45 to-[#22D3EE]/60 p-px shadow-[0_0_28px_rgba(236,72,153,0.18)]"
+          transition={{ duration: 0.55, delay: 0.18 }}
+          className="relative z-10 mt-6 flex flex-wrap items-center justify-center gap-3 font-mono text-[11px]"
         >
-          <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-[15px] bg-[#090A0F]/92 px-5 py-2.5 font-mono backdrop-blur-md sm:gap-4">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F43F5E]">
+          <span
+            aria-hidden="true"
+            className="hidden tracking-[0.22em] text-[#CBD5E1]/35 sm:inline"
+          >
+            [ |||||||| ]
+          </span>
+
+          <div className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-[#0B0E17]/75 px-5 py-2.5 backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 font-semibold tracking-[0.18em] text-[#F43F5E]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F43F5E]" />
-              LIVE IN:
+              <span className="text-[#CBD5E1]/85">SYSTEM START //</span>
             </span>
-            {[
-              { value: countdown.days, unit: 'DAYS' },
-              { value: countdown.hours, unit: 'HOURS' },
-              { value: countdown.minutes, unit: 'MINUTES' },
-              { value: countdown.seconds, unit: 'SECONDS' },
-            ].map((slot, idx) => (
-              <div key={slot.unit} className="flex items-center gap-2 sm:gap-3">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-lg font-bold tabular-nums text-[#F8FAFC] sm:text-xl">
-                    {slot.value}
-                  </span>
-                  <span className="text-[9px] tracking-[0.14em] text-[#CBD5E1]/70">
-                    {slot.unit}
-                  </span>
-                </div>
-                {idx < 3 && (
-                  <span className="text-xs text-[#22D3EE]/70" aria-hidden="true">
-                    •
-                  </span>
-                )}
-              </div>
-            ))}
+            <span className="font-bold tabular-nums tracking-[0.1em] text-[#F8FAFC] sm:text-xs">
+              {countdown.days}D : {countdown.hours}H : {countdown.minutes}M : {countdown.seconds}S
+            </span>
           </div>
+
+          <span
+            aria-hidden="true"
+            className="hidden tracking-[0.16em] text-[#CBD5E1]/45 sm:inline"
+          >
+            [ 28.647°N ]
+          </span>
         </motion.div>
 
-        {/* CTAs */}
+        {/* CTAs (Keep Apply non-navigating!) */}
         <motion.div
           id="hero-register"
-          initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.32 }}
-          className="mt-6 flex flex-wrap items-center justify-center gap-3.5"
+          transition={{ duration: 0.55, delay: 0.24 }}
+          className="relative z-10 mt-6 flex flex-wrap items-center justify-center gap-3.5"
         >
           <motion.button
             type="button"
             onClick={(e) => e.preventDefault()}
-            whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
-            whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-            className="brand-gradient-bg inline-flex cursor-pointer items-center gap-2 rounded-full px-7 py-3 text-xs font-bold uppercase tracking-wider text-[#090A0F] shadow-[0_0_32px_rgba(236,72,153,0.4)] transition-shadow hover:shadow-[0_0_40px_rgba(34,211,238,0.5)] sm:text-sm"
+            whileHover={prefersReduced ? undefined : { y: -2, scale: 1.03 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-[#FF2A85] to-[#00F0FF] px-7 py-3 text-xs font-bold uppercase tracking-wider text-[#090A0F] shadow-[0_0_28px_rgba(255,42,133,0.42)] transition-shadow hover:shadow-[0_0_38px_rgba(0,240,255,0.5)] sm:text-sm"
           >
             <span>Apply</span>
             <ArrowUpRight className="h-4 w-4" />
@@ -253,48 +426,158 @@ export function Hero() {
             href="#tracks"
             whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
             whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-            className="glass-panel inline-flex items-center gap-2 rounded-full px-7 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#22D3EE]/50 hover:bg-white/[0.06] sm:text-sm"
+            className="glass-panel inline-flex items-center gap-2 rounded-full px-7 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#00F0FF]/55 hover:bg-white/[0.06] sm:text-sm"
           >
-            <span>DISCOVER TRACKS</span>
-            <Zap className="h-4 w-4 text-[#FB923C]" />
+            <span>Discover Tracks</span>
+            <ArrowDown className="h-4 w-4 text-[#00F0FF]" />
           </motion.a>
         </motion.div>
+
+        {/* Interactive Galactic Accretion Vortex + 5 Mini-Galaxy Section Nodes */}
+        <div className="relative mt-4 h-[290px] w-full max-w-5xl sm:h-[340px] lg:h-[370px]">
+          <GalacticVortexCanvas reduced={prefersReduced} />
+
+          {/* Subtle [ LOOM // v8.0 ] Data Bracket */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[34%] top-[24%] hidden font-mono text-[10px] tracking-[0.2em] text-[#CBD5E1]/50 sm:inline"
+          >
+            [ LOOM // v8.0 ]
+          </span>
+
+          {/* 5 Interactive Spinning Mini-Galaxies */}
+          {GALAXY_NODES.map((node) => {
+            const isHovered = hoveredId === node.id
+            const isPulsing = pulseId === node.id
+
+            return (
+              <div
+                key={node.id}
+                style={{ left: node.left, top: node.top }}
+                className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
+              >
+                <button
+                  type="button"
+                  aria-label={`Jump to ${node.label} section`}
+                  onClick={() => handleJump(node)}
+                  onMouseEnter={() => setHoveredId(node.id)}
+                  onMouseLeave={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
+                  onFocus={() => setHoveredId(node.id)}
+                  onBlur={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
+                  className="group relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF] sm:h-20 sm:w-20"
+                >
+                  {/* Radial Halo */}
+                  <span
+                    className={`pointer-events-none absolute inset-0 rounded-full blur-md transition-all duration-300 ${
+                      isHovered ? 'scale-125 opacity-100' : 'opacity-65'
+                    }`}
+                    style={{
+                      background: `radial-gradient(circle, ${node.glowRgba} 0%, transparent 72%)`,
+                    }}
+                  />
+
+                  {/* Click Ripple Pulse */}
+                  {isPulsing && (
+                    <motion.span
+                      initial={{ scale: 0.5, opacity: 0.9 }}
+                      animate={{ scale: 2.3, opacity: 0 }}
+                      transition={{ duration: 0.55, ease: 'easeOut' }}
+                      className="pointer-events-none absolute inset-0 rounded-full border border-white/80"
+                    />
+                  )}
+
+                  {/* Spinning Mini Spiral SVG Cluster */}
+                  <motion.svg
+                    viewBox="0 0 64 64"
+                    className={`relative z-10 h-12 w-12 transition-transform duration-300 sm:h-14 sm:w-14 ${
+                      isHovered ? 'scale-125' : ''
+                    }`}
+                    animate={
+                      prefersReduced || isHovered ? undefined : { rotate: 360 }
+                    }
+                    transition={
+                      prefersReduced || isHovered
+                        ? undefined
+                        : { duration: node.spinDuration, repeat: Infinity, ease: 'linear' }
+                    }
+                    fill="none"
+                  >
+                    <ellipse
+                      cx="32"
+                      cy="32"
+                      rx="26"
+                      ry="11"
+                      stroke={node.color}
+                      strokeWidth="1.4"
+                      opacity="0.7"
+                      transform="rotate(-18 32 32)"
+                    />
+                    <ellipse
+                      cx="32"
+                      cy="32"
+                      rx="20"
+                      ry="8"
+                      stroke="#FFFFFF"
+                      strokeWidth="1"
+                      opacity="0.65"
+                      transform="rotate(24 32 32)"
+                    />
+                    <path
+                      d="M32 32 C 42 26, 52 28, 56 36 M32 32 C 22 38, 12 36, 8 28"
+                      stroke={node.color}
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      opacity="0.85"
+                    />
+                    <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
+                    <circle cx="32" cy="32" r="9" fill={node.color} opacity="0.45" />
+                  </motion.svg>
+
+                  {/* Sleek Floating Glass Tooltip (Always faintly readable on hover/focus) */}
+                  <span
+                    className={`pointer-events-none absolute whitespace-nowrap rounded-md border bg-[#0B0E17]/90 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F8FAFC] backdrop-blur-md transition-all duration-200 sm:text-[10px] ${
+                      node.tooltipSide === 'top'
+                        ? 'bottom-[calc(100%+4px)] left-1/2 -translate-x-1/2'
+                        : node.tooltipSide === 'bottom'
+                          ? 'top-[calc(100%+4px)] left-1/2 -translate-x-1/2'
+                          : node.tooltipSide === 'right'
+                            ? 'bottom-[calc(100%+4px)] left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-[calc(100%+6px)] sm:top-1/2 sm:-translate-x-0 sm:-translate-y-1/2'
+                            : 'right-[calc(100%+6px)] top-1/2 -translate-y-1/2'
+                    } ${
+                      isHovered
+                        ? 'scale-100 opacity-100'
+                        : 'scale-95 opacity-75 sm:opacity-65'
+                    }`}
+                    style={{
+                      borderColor: isHovered ? node.color : 'rgba(255,255,255,0.18)',
+                      boxShadow: isHovered ? `0 0 18px ${node.glowRgba}` : 'none',
+                    }}
+                  >
+                    [ {node.label} // JUMP ↗ ]
+                  </span>
+                </button>
+              </div>
+            )
+          })}
+        </div>
       </div>
 
-      {/* Bottom 5-Item Stats Ribbon + Explore Cue (relative z-10) */}
+      {/* Floating Segmented Dark Glass HUD Stats Ribbon */}
       <motion.div
-        initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+        initial={prefersReduced ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.65, delay: 0.4 }}
-        className="relative z-10 mx-auto w-full max-w-6xl"
+        transition={{ duration: 0.6, delay: 0.35 }}
+        className="relative z-10 mx-auto mt-2 w-full max-w-5xl"
       >
-        <div className="glass-panel grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/[0.08] sm:grid-cols-4">
-          {HERO_STATS.map((stat) => (
-            <div
-              key={stat.value}
-              data-cursor="card"
-              className="flex flex-col items-center justify-center bg-[#090A0F]/88 px-4 py-3.5 text-center transition-colors hover:bg-[#0D0F17]/95"
-            >
-              <span
-                className="font-display text-lg font-bold tracking-tight sm:text-xl"
-                style={{ color: stat.accent ?? '#F8FAFC' }}
-              >
-                {stat.value}
-              </span>
-              <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#CBD5E1]/70">
-                {stat.label}
-              </span>
-            </div>
+        <div className="glass-panel flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 rounded-2xl border border-white/10 bg-[#0B0E17]/65 px-5 py-3 font-mono text-[10px] tracking-[0.16em] text-[#F8FAFC] backdrop-blur-md sm:text-[11px]">
+          {HUD_STATS.map(({ Icon, text, color }) => (
+            <span key={text} className="inline-flex items-center gap-2 whitespace-nowrap">
+              <span className="text-[#CBD5E1]/40">[</span>
+              <Icon className="h-3.5 w-3.5" style={{ color }} />
+              <span>{text}</span>
+              <span className="text-[#CBD5E1]/40">]</span>
+            </span>
           ))}
-        </div>
-
-        <div className="mt-5 flex justify-center">
-          <a
-            href="#about"
-            className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#CBD5E1]/70 transition hover:text-[#22D3EE]"
-          >
-            EXPLORE THE EXPERIENCE ↓
-          </a>
         </div>
       </motion.div>
     </section>
