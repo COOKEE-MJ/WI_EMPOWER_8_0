@@ -1,336 +1,310 @@
-import { useRef, useState } from 'react'
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from 'framer-motion'
-import { Calendar, CheckCircle2, MapPin } from 'lucide-react'
-import { SCHEDULE_SPRINTS, type ScheduleSprint } from '../data/hackathon'
+import { useRef } from 'react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { Calendar, Clock, Lightbulb, Rocket, Trophy } from 'lucide-react'
 
 const GOOGLE_CALENDAR_URL =
   'https://calendar.google.com/calendar/render?action=TEMPLATE&text=WI+Empower+8.0+Hackathon&dates=20270220T033000Z/20270222T123000Z&details=IEEE+IGDTUW+36-Hour+Women-Focused+National+Hackathon&location=IGDTUW+Kashmere+Gate+Delhi+110006'
 
-interface SprintTicketProps {
-  sprint: ScheduleSprint
-  isActive: boolean
-  prefersReduced: boolean | null
-  onSelect: () => void
-  stemPosition?: 'bottom' | 'top' | 'none'
+interface TimelineMilestone {
+  id: string
+  tag: string
+  date: string
+  title: string
+  description: string
+  color: string
+  Icon: typeof Calendar
+  isLive?: boolean
+  progress?: number
+  badge?: string
 }
 
-function SprintTicket({
-  sprint,
-  isActive,
-  prefersReduced,
-  onSelect,
-  stemPosition = 'none',
-}: SprintTicketProps) {
-  return (
-    <div className="relative flex flex-col items-center">
-      {stemPosition === 'top' && (
-        <div
-          aria-hidden="true"
-          className="hidden h-9 w-[2px] lg:block"
-          style={{
-            background: `linear-gradient(to bottom, ${sprint.accent}, ${sprint.accent}88)`,
-            boxShadow: `0 0 10px ${sprint.accent}`,
-          }}
-        />
-      )}
-
-      <motion.button
-        type="button"
-        onClick={onSelect}
-        onMouseEnter={onSelect}
-        whileHover={prefersReduced ? undefined : { y: -3 }}
-        className={`ticket-notch glass-panel relative w-full rounded-2xl p-5 text-left transition ${
-          isActive
-            ? 'border-white/30 bg-white/[0.065]'
-            : 'hover:border-white/20 hover:bg-white/[0.04]'
-        }`}
-        style={{
-          borderColor: isActive ? `${sprint.accent}BB` : `${sprint.accent}33`,
-          boxShadow: isActive ? `0 0 32px ${sprint.accent}2E` : undefined,
-        }}
-        data-cursor="card"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className="font-mono text-[10px] font-bold tracking-[0.2em]"
-            style={{ color: sprint.accent }}
-          >
-            {sprint.code} // {sprint.shortLabel}
-          </span>
-          {sprint.locationBadge ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F43F5E]/35 bg-[#F43F5E]/15 px-2 py-0.5 font-mono text-[8px] uppercase tracking-wider text-[#F8FAFC]">
-              <MapPin className="h-2.5 w-2.5 text-[#F43F5E]" />
-              CAMPUS
-            </span>
-          ) : (
-            <span
-              className={`h-2 w-2 rounded-full ${
-                sprint.status === 'active' && !prefersReduced ? 'animate-pulse' : ''
-              }`}
-              style={{ backgroundColor: sprint.accent }}
-            />
-          )}
-        </div>
-
-        <span
-          className="mt-2.5 inline-block rounded-md px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#090A0F]"
-          style={{ backgroundColor: sprint.accent }}
-        >
-          {sprint.dateRange}
-        </span>
-
-        <h3 className="mt-2.5 text-base font-bold leading-snug text-[#F8FAFC]">
-          {sprint.title}
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]/80">{sprint.summary}</p>
-
-        {/* Active Progress Bar on SPRINT-03 HACK */}
-        {sprint.progress !== undefined && (
-          <div className="mt-3.5">
-            <div className="mb-1 flex justify-between font-mono text-[9px] text-[#22D3EE]">
-              <span>● 36H SPRINT</span>
-              <span>{sprint.progress}%</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                initial={{ width: 0 }}
-                whileInView={{ width: `${sprint.progress}%` }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.9 }}
-                className="h-full rounded-full bg-gradient-to-r from-[#EC4899] to-[#22D3EE]"
-              />
-            </div>
-          </div>
-        )}
-      </motion.button>
-
-      {stemPosition === 'bottom' && (
-        <div
-          aria-hidden="true"
-          className="hidden h-9 w-[2px] lg:block"
-          style={{
-            background: `linear-gradient(to bottom, ${sprint.accent}88, ${sprint.accent})`,
-            boxShadow: `0 0 10px ${sprint.accent}`,
-          }}
-        />
-      )}
-    </div>
-  )
-}
+const MILESTONES: TimelineMilestone[] = [
+  {
+    id: 'sprint-01',
+    tag: 'SPRINT-01 // REGISTRATION',
+    date: 'JAN 10 – FEB 04, 2027',
+    title: 'Registrations & Team Lock',
+    description:
+      'Open call for all-women & mixed collegiate teams with mandatory women team representation.',
+    color: '#EC4899',
+    Icon: Calendar,
+  },
+  {
+    id: 'sprint-02',
+    tag: 'SPRINT-02 // IDEATION',
+    date: 'FEB 05 – FEB 12, 2027',
+    title: 'Ideation & Deck Review',
+    description:
+      'Shortlisting phase evaluating originality, architectural feasibility, and measurable real-world impact.',
+    color: '#A78BFA',
+    Icon: Lightbulb,
+  },
+  {
+    id: 'sprint-03',
+    tag: 'SPRINT-03 // MAIN BUILD',
+    date: 'FEB 20 – FEB 21, 2027',
+    title: '36-Hour Build Marathon',
+    description:
+      'Live coding, midnight mentor checkpoints, hardware maker-bay access, and rapid iterative prototyping.',
+    color: '#00F0FF',
+    Icon: Rocket,
+    isLive: true,
+    progress: 64,
+    badge: 'LIVE SPRINT',
+  },
+  {
+    id: 'sprint-04',
+    tag: 'SPRINT-04 // SUBMISSION',
+    date: 'FEB 21, 2027 • 09:00 PM',
+    title: 'Code Freeze & Submission',
+    description:
+      'Hard repository freeze with recorded demo walkthrough, live deployment URL, and project dossier.',
+    color: '#FB923C',
+    Icon: Clock,
+  },
+  {
+    id: 'sprint-05',
+    tag: 'SPRINT-05 // GRAND FINALE',
+    date: 'FEB 22, 2027 • 10:00 AM',
+    title: 'Grand Finale & Awards',
+    description:
+      'On-campus live stage demos before jury panels, special sponsor tracks, and ₹3,50,000+ prize distribution.',
+    color: '#F43F5E',
+    Icon: Trophy,
+    badge: 'CAMPUS',
+  },
+]
 
 export function Schedule() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const prefersReduced = useReducedMotion()
-  const [activeSprintId, setActiveSprintId] = useState<string>('sprint-03')
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 80%', 'end 35%'],
+    offset: ['start 80%', 'end 30%'],
   })
 
-  const pathLength = useTransform(scrollYProgress, [0, 0.85], [0, 1])
-
-  const topSprints = [SCHEDULE_SPRINTS[0], SCHEDULE_SPRINTS[2], SCHEDULE_SPRINTS[4]]
-  const bottomSprints = [SCHEDULE_SPRINTS[1], SCHEDULE_SPRINTS[3]]
-  const activeSprint =
-    SCHEDULE_SPRINTS.find((s) => s.id === activeSprintId) ?? SCHEDULE_SPRINTS[2]
+  const spineScaleY = useTransform(scrollYProgress, [0, 0.9], [0, 1])
 
   return (
     <section
       id="schedule"
       ref={sectionRef}
-      className="relative z-10 mx-auto max-w-7xl scroll-mt-28 px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
+      className="relative z-10 mx-auto max-w-3xl scroll-mt-28 overflow-x-clip px-4 py-20 sm:px-6 lg:py-28"
     >
-      {/* Header */}
-      <motion.div
-        initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: 0.45 }}
-        className="mb-5 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.26em] text-[#22D3EE]"
-      >
-        <span>03 // SPRINT &amp; MILESTONES</span>
-        <span className="hairline-shimmer h-px flex-1 bg-gradient-to-r from-[#22D3EE]/55 to-transparent" />
-      </motion.div>
+      {/* Header: left-aligned on mobile, split row on md+ */}
+      <div className="flex flex-col items-start gap-6 text-left md:flex-row md:items-end md:justify-between">
+        <div className="max-w-xl">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.45 }}
+            className="mb-3 flex items-center gap-2.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#22D3EE] sm:text-sm"
+          >
+            <span className="text-[#FF2A85]">03 //</span>
+            <span>SCHEDULE</span>
+            <span className="h-2 w-2 rounded-full bg-[#00F0FF] shadow-[0_0_10px_#00F0FF]" />
+          </motion.div>
 
-      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div>
-          <h2 className="text-3xl font-bold uppercase tracking-tight sm:text-5xl">
-            HACKATHON <span className="brand-gradient-text">SCHEDULE</span>
+          <h2 className="text-4xl font-black uppercase leading-[1.02] tracking-tight text-[#F8FAFC] sm:text-5xl lg:text-6xl">
+            HACKATHON{' '}
+            <span className="brand-gradient-text">SCHEDULE</span>
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-            A handcrafted 5-stage sprint journey from team registration to the final offline pitch
-            at IGDTUW.
+
+          <p className="mt-3 text-base leading-relaxed text-slate-300/90 sm:text-lg">
+            5-stage sprint journey from team registration to the live campus finale at IGDTUW.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <a
-            href={GOOGLE_CALENDAR_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="glass-panel inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#22D3EE]/50 hover:bg-white/[0.06]"
-          >
-            <Calendar className="h-3.5 w-3.5 text-[#22D3EE]" />
-            <span>Sync to Google Calendar</span>
-          </a>
-        </div>
-      </div>
-
-      {/* Desktop Alternating Top / Center PCB Spine / Bottom Layout */}
-      <div className="mt-14 hidden lg:block">
-        {/* TOP ROW: SPRINT-01, SPRINT-03, SPRINT-05 */}
-        <div className="grid grid-cols-3 gap-10">
-          {topSprints.map((sprint) => (
-            <SprintTicket
-              key={sprint.id}
-              sprint={sprint}
-              isActive={activeSprintId === sprint.id}
-              prefersReduced={prefersReduced}
-              onSelect={() => setActiveSprintId(sprint.id)}
-              stemPosition="bottom"
-            />
-          ))}
-        </div>
-
-        {/* CENTER FLOWING PCB CIRCUIT BUS */}
-        <div className="relative my-0.5">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 1200 72"
-            className="h-16 w-full overflow-visible"
-            preserveAspectRatio="none"
-            fill="none"
-          >
-            <path
-              d="M 0 36 H 260 C 310 36 310 18 360 18 H 430 C 480 18 480 54 530 54 H 670 C 720 54 720 18 770 18 H 840 C 890 18 890 36 940 36 H 1200"
-              stroke="rgba(255,255,255,0.22)"
-              strokeWidth="5"
-            />
-            <motion.path
-              d="M 0 36 H 260 C 310 36 310 18 360 18 H 430 C 480 18 480 54 530 54 H 670 C 720 54 720 18 770 18 H 840 C 890 18 890 36 940 36 H 1200"
-              stroke="url(#pcbBusGrad)"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              style={{ pathLength: prefersReduced ? 1 : pathLength }}
-            />
-            {[
-              { cx: 192, cy: 36, color: '#EC4899' },
-              { cx: 395, cy: 18, color: '#A78BFA' },
-              { cx: 600, cy: 54, color: '#22D3EE' },
-              { cx: 805, cy: 18, color: '#FB923C' },
-              { cx: 1008, cy: 36, color: '#F43F5E' },
-            ].map((node, idx) => {
-              const active = activeSprintId === SCHEDULE_SPRINTS[idx].id
-              return (
-                <g key={node.cx}>
-                  {active && (
-                    <circle cx={node.cx} cy={node.cy} r="10" fill={node.color} opacity="0.22" />
-                  )}
-                  <circle
-                    cx={node.cx}
-                    cy={node.cy}
-                    r={active ? 6 : 4.5}
-                    fill="#090A0F"
-                    stroke={node.color}
-                    strokeWidth="2.5"
-                  />
-                </g>
-              )
-            })}
-            <text x="155" y="62" fill="rgba(203,213,225,0.45)" fontSize="10" fontFamily="JetBrains Mono, monospace">
-              NODE_01
-            </text>
-            <text x="975" y="62" fill="rgba(203,213,225,0.45)" fontSize="10" fontFamily="JetBrains Mono, monospace">
-              NODE_02
-            </text>
-            <defs>
-              <linearGradient id="pcbBusGrad" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#EC4899" />
-                <stop offset="0.25" stopColor="#A78BFA" />
-                <stop offset="0.5" stopColor="#22D3EE" />
-                <stop offset="0.75" stopColor="#FB923C" />
-                <stop offset="1" stopColor="#F43F5E" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-
-        {/* BOTTOM ROW: SPRINT-02, SPRINT-04 (centered offset between top cards) */}
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-16">
-          {bottomSprints.map((sprint) => (
-            <SprintTicket
-              key={sprint.id}
-              sprint={sprint}
-              isActive={activeSprintId === sprint.id}
-              prefersReduced={prefersReduced}
-              onSelect={() => setActiveSprintId(sprint.id)}
-              stemPosition="top"
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Mobile / Tablet Stacked Timeline */}
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:hidden">
-        {SCHEDULE_SPRINTS.map((sprint) => (
-          <SprintTicket
-            key={sprint.id}
-            sprint={sprint}
-            isActive={activeSprintId === sprint.id}
-            prefersReduced={prefersReduced}
-            onSelect={() => setActiveSprintId(sprint.id)}
-            stemPosition="none"
-          />
-        ))}
-      </div>
-
-      {/* Active Sprint Deliverables Strip */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeSprint.id}
-          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.25 }}
-          className="glass-panel-strong mt-10 rounded-3xl p-6 sm:p-7"
-          style={{ borderColor: `${activeSprint.accent}44` }}
+        <a
+          href={GOOGLE_CALENDAR_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="glass-panel inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full border border-white/15 bg-[#0D0F18]/80 px-5 py-2.5 text-sm font-semibold text-[#F8FAFC] backdrop-blur-md transition hover:border-[#00F0FF]/60 hover:bg-white/[0.08] sm:text-base"
         >
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-xl">
-              <div className="flex items-center gap-2 font-mono text-xs tracking-[0.2em]">
-                <span style={{ color: activeSprint.accent }}>
-                  {activeSprint.code} // {activeSprint.shortLabel}
-                </span>
-                <span className="text-[#CBD5E1]/40">•</span>
-                <span className="text-[#CBD5E1]/80">{activeSprint.dateRange}</span>
-              </div>
-              <h3 className="mt-1.5 text-xl font-bold text-[#F8FAFC]">{activeSprint.title}</h3>
-            </div>
+          <Calendar className="h-4 w-4 text-[#00F0FF]" />
+          <span>Sync to Google Calendar</span>
+        </a>
+      </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              {activeSprint.deliverables.map((item) => (
+      {/* Vertical Glowing Spine Timeline */}
+      <div className="relative mt-12">
+        {/* Static faint guide track */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-6 left-4 top-6 w-[2px] -translate-x-1/2 rounded-full bg-white/10 sm:left-5"
+        />
+
+        {/* Animated scroll-driven glowing gradient spine */}
+        <motion.div
+          aria-hidden="true"
+          style={{
+            scaleY: prefersReduced ? 1 : spineScaleY,
+            transformOrigin: 'top center',
+            background:
+              'linear-gradient(180deg, #FF2A85 0%, #8A2BE2 28%, #00F0FF 54%, #FB923C 78%, #F43F5E 100%)',
+            boxShadow: '0 0 14px rgba(0, 240, 255, 0.4)',
+          }}
+          className="pointer-events-none absolute bottom-6 left-4 top-6 w-[2.5px] -translate-x-1/2 rounded-full sm:left-5"
+        />
+
+        <div className="space-y-4 sm:space-y-5">
+          {MILESTONES.map((item, idx) => {
+            const Icon = item.Icon
+            const isLive = Boolean(item.isLive)
+
+            return (
+              <motion.div
+                key={item.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45, delay: prefersReduced ? 0 : idx * 0.06 }}
+                className="relative pl-11 sm:pl-14"
+              >
+                {/* Glowing Milestone Node directly on the vertical spine */}
                 <div
-                  key={item}
-                  className="flex items-center gap-2 rounded-full border border-white/10 bg-[#090A0F]/65 px-4 py-2 text-xs text-[#F8FAFC]"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-x-1/2 -translate-y-1/2 sm:left-5"
                 >
-                  <CheckCircle2
-                    className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: activeSprint.accent }}
-                  />
-                  <span>{item}</span>
+                  {isLive ? (
+                    <div className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#00F0FF]/80 bg-[#090A0F] shadow-[0_0_24px_rgba(0,240,255,0.65)]">
+                      <span
+                        className="h-4 w-4 rounded-full"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, #00F0FF 0%, #8A2BE2 55%, #FF2A85 100%)',
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className="flex h-5 w-5 items-center justify-center rounded-full border-2 bg-[#090A0F]"
+                      style={{
+                        borderColor: item.color,
+                        boxShadow: `0 0 16px ${item.color}AA`,
+                      }}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-      </AnimatePresence>
+
+                {/* Card Container (Cyan-to-Magenta Gradient Border on LIVE SPRINT-03) */}
+                {isLive ? (
+                  <div
+                    className="rounded-2xl p-[1.5px]"
+                    style={{
+                      background:
+                        'linear-gradient(125deg, #00F0FF 0%, #8A2BE2 52%, #FF2A85 100%)',
+                      boxShadow:
+                        '0 18px 48px rgba(0,0,0,0.55), 0 0 32px rgba(0,240,255,0.2), 0 0 28px rgba(255,42,133,0.16)',
+                    }}
+                  >
+                    <article className="rounded-[14.5px] bg-[#0D0F18]/92 p-5 backdrop-blur-md sm:p-7">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider text-[#00F0FF] sm:text-sm">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span>{item.tag}</span>
+                        </div>
+                        {item.badge && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00F0FF]/55 bg-[#00F0FF]/12 px-3 py-1 font-mono text-xs font-semibold text-[#00F0FF] sm:text-sm">
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full bg-[#00F0FF] ${
+                                !prefersReduced ? 'animate-pulse' : ''
+                              }`}
+                            />
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-[#22D3EE] sm:text-base">
+                        {item.date}
+                      </p>
+
+                      <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
+                        {item.title}
+                      </h3>
+
+                      <p className="mt-2 text-[15px] leading-relaxed text-slate-300/90 sm:text-base">
+                        {item.description}
+                      </p>
+
+                      {item.progress !== undefined && (
+                        <div className="mt-5">
+                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#CBD5E1] sm:text-sm">
+                            <span className="inline-flex items-center gap-1.5 text-[#00F0FF]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#00F0FF]" />
+                              36H SPRINT // {item.progress}% COMPLETE
+                            </span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              whileInView={{ width: `${item.progress}%` }}
+                              viewport={{ once: true }}
+                              transition={{ duration: prefersReduced ? 0 : 0.9 }}
+                              className="h-full rounded-full"
+                              style={{
+                                background:
+                                  'linear-gradient(90deg, #00F0FF 0%, #8A2BE2 55%, #FF2A85 100%)',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  </div>
+                ) : (
+                  <article className="rounded-2xl border border-white/10 bg-[#0D0F18]/80 p-5 backdrop-blur-md transition-colors hover:border-white/20 sm:p-7">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div
+                        className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider sm:text-sm"
+                        style={{ color: item.color }}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.tag}</span>
+                      </div>
+                      {item.badge && (
+                        <span
+                          className="rounded-full border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider sm:text-sm"
+                          style={{
+                            color: item.color,
+                            borderColor: `${item.color}66`,
+                            backgroundColor: `${item.color}1A`,
+                          }}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    <p
+                      className="mt-2 font-mono text-sm font-semibold tabular-nums sm:text-base"
+                      style={{ color: item.color }}
+                    >
+                      {item.date}
+                    </p>
+
+                    <h3 className="mt-2 text-xl font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
+                      {item.title}
+                    </h3>
+
+                    <p className="mt-2 text-[15px] leading-relaxed text-slate-300/90 sm:text-base">
+                      {item.description}
+                    </p>
+                  </article>
+                )}
+              </motion.div>
+            )
+          })}
+        </div>
+      </div>
     </section>
   )
 }
