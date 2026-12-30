@@ -46,11 +46,11 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  const cardWidth = isMobile ? 268 : 308
+  const cardWidth = isMobile ? 290 : 340
   const radius =
     total === 3
-      ? Math.round(cardWidth / 2 / Math.tan(Math.PI / 3)) + (isMobile ? 105 : 135)
-      : Math.round(cardWidth / 2 / Math.tan(Math.PI / total)) + (isMobile ? 34 : 58)
+      ? Math.round(cardWidth / 2 / Math.tan(Math.PI / 3)) + (isMobile ? 96 : 136)
+      : Math.round(cardWidth / 2 / Math.tan(Math.PI / total)) + (isMobile ? 28 : 54)
 
   const snapToStep = (nextContinuousStep: number) => {
     const normalized = ((Math.round(nextContinuousStep) % total) + total) % total
@@ -99,17 +99,16 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
   // Reduced-motion fallback: crisp horizontal snap carousel with no 3D tilt
   if (prefersReduced) {
     return (
-      <div className="space-y-5">
+      <div className="py-4">
         <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
           {track.subTracks.map((sub) => (
             <article
               key={sub.id}
-              className="glass-panel flex min-w-[280px] shrink-0 snap-center flex-col justify-between rounded-2xl bg-[#090A0F]/85 p-5"
-              style={{ borderColor: `${sub.accent}55` }}
+              className="flex min-h-[250px] w-[290px] shrink-0 snap-center flex-col justify-between rounded-2xl border border-white/10 bg-[#0D0F18]/85 p-6 backdrop-blur-md sm:w-[340px]"
             >
               <div>
-                <h4 className="text-lg font-bold text-[#F8FAFC]">{sub.title}</h4>
-                <p className="mt-2 text-sm leading-relaxed text-[#CBD5E1]/85">{sub.summary}</p>
+                <h4 className="text-xl font-bold text-[#F8FAFC]">{sub.title}</h4>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#CBD5E1]/88">{sub.summary}</p>
               </div>
               <a
                 href="#"
@@ -128,8 +127,8 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
   }
 
   return (
-    <div className="relative">
-      <div className="flex items-center justify-center gap-2 sm:gap-5">
+    <div className="relative overflow-visible">
+      <div className="flex items-center justify-center gap-2 overflow-visible sm:gap-5">
         {/* Left Arrow Control */}
         <button
           type="button"
@@ -140,13 +139,13 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        {/* 3D Cylindrical Barrel Viewport */}
+        {/* Open Floating 3D Cylindrical Barrel Stage (no clipping vertically) */}
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="perspective-1200 relative flex h-[286px] flex-1 cursor-grab items-center justify-center overflow-hidden active:cursor-grabbing sm:h-[300px]"
+          className="perspective-1200 relative flex min-h-[340px] flex-1 cursor-grab items-center justify-center overflow-visible py-8 active:cursor-grabbing md:min-h-[380px]"
           style={{ touchAction: 'pan-y' }}
         >
           <motion.div
@@ -154,7 +153,7 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
               rotateY: rotation,
               transformStyle: 'preserve-3d',
             }}
-            className="relative flex h-[240px] w-full items-center justify-center"
+            className="relative flex min-h-[260px] w-full items-center justify-center overflow-visible"
           >
             {track.subTracks.map((sub, idx) => {
               const angle = idx * stepAngle
@@ -168,21 +167,21 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
                 <article
                   key={sub.id}
                   onClick={isSide ? () => goToIndex(idx) : undefined}
-                  className={`backface-hidden absolute flex h-[238px] flex-col justify-between rounded-2xl bg-[#090A0F]/92 p-6 text-left backdrop-blur-md transition-opacity duration-300 ${
-                    isSide ? 'cursor-pointer hover:opacity-85' : ''
-                  } ${abs >= 2 ? 'pointer-events-none' : ''}`}
+                  className={`backface-hidden absolute flex min-h-[250px] w-[290px] flex-col justify-between rounded-2xl bg-[#0D0F18]/85 p-6 text-left backdrop-blur-md transition-opacity duration-300 sm:w-[340px] ${
+                    isFront
+                      ? 'border border-[#EC4899]/65'
+                      : 'border border-white/10'
+                  } ${isSide ? 'cursor-pointer hover:opacity-85' : ''} ${
+                    abs >= 2 ? 'pointer-events-none' : ''
+                  }`}
                   style={{
-                    width: cardWidth,
                     transform: `rotateY(${angle}deg) translateZ(${radius}px) scale(${
                       isFront ? 1 : 0.9
                     })`,
                     opacity,
-                    border: isFront
-                      ? '1px solid rgba(236, 72, 153, 0.65)'
-                      : '1px solid rgba(255, 255, 255, 0.12)',
                     boxShadow: isFront
-                      ? '0 0 28px rgba(236, 72, 153, 0.24), 0 0 18px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255,255,255,0.08)'
-                      : '0 12px 30px rgba(0, 0, 0, 0.5)',
+                      ? '0 0 32px rgba(236, 72, 153, 0.22), 0 0 22px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255,255,255,0.08)'
+                      : '0 14px 36px rgba(0, 0, 0, 0.5)',
                   }}
                 >
                   <div>
@@ -198,7 +197,7 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
                   <a
                     href="#"
                     onClick={(e) => e.preventDefault()}
-                    className="mt-4 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80"
+                    className="mt-6 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80"
                     style={{ color: sub.accent }}
                   >
                     <span>Problem Statement</span>
@@ -221,7 +220,7 @@ function SubTrackBarrel({ track, prefersReduced }: SubTrackBarrelProps) {
         </button>
       </div>
 
-      {/* Dot Indicators + 1 / N Counter */}
+      {/* Floating Dot Indicators + 1 / N Counter */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
         <div className="flex items-center gap-2">
           {track.subTracks.map((sub, idx) => {
@@ -369,16 +368,16 @@ export function Tracks() {
         })}
       </div>
 
-      {/* Connected Dashed Rope + 3D Rotating Barrel Sub-Track Carousel */}
+      {/* Open Floating Dashed Connector + 3D Rotating Barrel (No Outer Dark Box) */}
       <AnimatePresence mode="wait">
         {activeTrack && (
           <motion.div
             key={activeTrack.id}
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 16, height: 0 }}
-            animate={{ opacity: 1, y: 0, height: 'auto' }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10, height: 0 }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
             transition={{ duration: 0.35 }}
-            className="mt-8 overflow-hidden"
+            className="mt-8 overflow-visible"
           >
             {/* Dashed Pink/Magenta Connector Branch SVG */}
             <svg
@@ -413,8 +412,9 @@ export function Tracks() {
               <circle cx="680" cy="54" r="3.5" fill={activeTrack.accent} />
             </svg>
 
-            <div className="glass-panel rounded-[2rem] px-4 py-7 sm:px-8 sm:py-8">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            {/* Heading + Pill Badge Floating Directly Over the Open Starfield */}
+            <div className="mt-4 overflow-visible px-2 sm:px-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-xl font-bold text-[#F8FAFC] sm:text-2xl">
                   {activeTrack.title} — Sub-Tracks
                 </h3>
